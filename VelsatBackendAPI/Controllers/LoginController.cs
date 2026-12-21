@@ -110,7 +110,7 @@ namespace VelsatBackendAPI.Controllers
 
             if (modulos.Count == 0)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Aún no tienes servicios asignados." });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Aún no tienes tipos de servicio asignados." });
             }
 
             _limitador.Reiniciar(dni!);
