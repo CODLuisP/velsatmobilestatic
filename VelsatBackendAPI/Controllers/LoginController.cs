@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Text;
 using VelsatBackendAPI.Data.Repositories;
 using VelsatBackendAPI.Model;
+using VelsatBackendAPI.Services;
 using VelsatMobile.Data.Repositories;
 
 namespace VelsatBackendAPI.Controllers
@@ -16,10 +17,12 @@ namespace VelsatBackendAPI.Controllers
     {
         private readonly IReadOnlyUnitOfWork _readOnlyUow;
         private readonly string secretkey;
+        private readonly LimitadorIntentos _limitador;
 
-        public LoginController(IReadOnlyUnitOfWork readOnlyUow, IConfiguration config)
+        public LoginController(IReadOnlyUnitOfWork readOnlyUow, IConfiguration config, LimitadorIntentos limitador)
         {
             _readOnlyUow = readOnlyUow;
+            _limitador = limitador;
             secretkey = config.GetSection("settings").GetSection("secretkey").Value;
         }
 
@@ -60,6 +63,74 @@ namespace VelsatBackendAPI.Controllers
             }
 
             return StatusCode(StatusCodes.Status401Unauthorized);
+        }
+
+        // Login del conductor con DNI y clave. Devuelve los servicios (modulos) que puede ver:
+        // la app muestra un selector si son varios, o entra directo si es uno.
+        //   400 datos inválidos | 401 DNI o clave incorrectos | 403 sin servicios asignados
+        //   409 DNI en más de una ficha | 429 demasiados intentos (5 fallos en 15 minutos por DNI)
+        [HttpPost("MobileLoginConductor")]
+        public async Task<IActionResult> LoginConductor([FromBody] ConductorLoginRequest request)
+        {
+            var dni = request?.Dni?.Trim();
+            var clave = request?.Clave;
+
+            if (!ModulosConductor.DniValido(dni) || string.IsNullOrEmpty(clave))
+            {
+                return BadRequest(new { message = "Ingresa tu DNI de 8 dígitos y tu contraseña" });
+            }
+
+            var espera = _limitador.TiempoDeBloqueo(dni!);
+            if (espera.HasValue)
+            {
+                var segundos = (int)Math.Ceiling(espera.Value.TotalSeconds);
+                Response.Headers["Retry-After"] = segundos.ToString();
+                return StatusCode(StatusCodes.Status429TooManyRequests, new
+                {
+                    message = "Demasiados intentos. Vuelve a intentarlo en unos minutos.",
+                    retryAfterSeconds = segundos
+                });
+            }
+
+            var fichas = (await _readOnlyUow.UserRepository.BuscarConductorPorDni(dni!, clave)).ToList();
+
+            if (fichas.Count == 0)
+            {
+                _limitador.RegistrarFallo(dni!);
+                return StatusCode(StatusCodes.Status401Unauthorized);
+            }
+
+            if (fichas.Count > 1)
+            {
+                return Conflict(new { message = "Tu DNI está duplicado. Comunícate con tu empresa." });
+            }
+
+            var ficha = fichas[0];
+            var modulos = ModulosConductor.Parsear(ficha.Modulos);
+
+            if (modulos.Count == 0)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Aún no tienes servicios asignados." });
+            }
+
+            _limitador.Reiniciar(dni!);
+
+            var usuario = string.IsNullOrWhiteSpace(ficha.Usuario) ? dni! : ficha.Usuario!;
+
+            return Ok(new
+            {
+                Token = GenerateLoginToken(new Account { AccountID = usuario }),
+                Username = usuario,
+                Account = new
+                {
+                    AccountID = usuario,
+                    Description = ficha.Nombre,
+                    Codigo = ficha.Codigo,
+                    Brevete = ficha.Brevete,
+                    Dni = ficha.Dni,
+                },
+                Modulos = modulos,
+            });
         }
 
         // ← ELIMINAR TODO ESTE BLOQUE:

@@ -67,6 +67,7 @@ Console.WriteLine($"✅ SecondConnection configurado correctamente");
 var mysqlConfiguration = new MySqlConfiguration(defaultConn, secondConn);
 builder.Services.AddSingleton(mysqlConfiguration);
 
+builder.Services.AddSingleton<VelsatBackendAPI.Services.LimitadorIntentos>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IReadOnlyUnitOfWork, ReadOnlyUnitOfWork>();
 

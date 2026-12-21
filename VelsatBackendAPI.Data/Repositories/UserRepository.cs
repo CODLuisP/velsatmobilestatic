@@ -166,5 +166,23 @@ namespace VelsatBackendAPI.Data.Repositories
                 new { Login = login, Clave = clave },
                 transaction: _defaultTransaction); // ✅ Agregar transaction
         }
+
+        // Conductor activo: estado = 'A', o turismo = '1' (los de turismo creados desde ServTurismo
+        // no completan "estado").
+        public async Task<IEnumerable<FichaConductor>> BuscarConductorPorDni(string dni, string clave)
+        {
+            const string sql = @"
+                SELECT codtaxi AS Codigo, login AS Usuario,
+                       CONCAT_WS(' ', apellidos, nombres) AS Nombre,
+                       brevete AS Brevete, TRIM(dni) AS Dni, modulos AS Modulos
+                FROM taxi
+                WHERE TRIM(dni) = @Dni AND clave = @Clave
+                  AND (estado = 'A' OR turismo = '1')";
+
+            return await _defaultConnection.QueryAsync<FichaConductor>(
+                sql,
+                new { Dni = dni, Clave = clave },
+                transaction: _defaultTransaction);
+        }
     }
 }

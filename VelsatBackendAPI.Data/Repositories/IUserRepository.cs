@@ -16,5 +16,8 @@ namespace VelsatBackendAPI.Data.Repositories
         Task<bool> UpdatePassword(string accountID, string password, string tipo);
 
         Task<Account> ValidateUser(string accountID, string password, string tipo);
+
+        // Login del conductor: fichas activas con ese DNI y esa clave (debería ser una sola).
+        Task<IEnumerable<FichaConductor>> BuscarConductorPorDni(string dni, string clave);
     }
 }
