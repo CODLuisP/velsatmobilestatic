@@ -21,6 +21,14 @@ namespace VelsatBackendAPI.Model
         public string? Brevete { get; set; }
         public string? Dni { get; set; }
         public string? Modulos { get; set; }  // taxi.modulos: texto JSON, p. ej. ["conductor","turismo"]
+        public string? Empresa { get; set; }  // taxi.codusuario
+    }
+
+    // Nombre con el que la empresa muestra un servicio (tabla servicio_empresa).
+    public class ServicioEtiqueta
+    {
+        public string? Modulo { get; set; }
+        public string? Etiqueta { get; set; }
     }
 
     // Servicios que puede ver un conductor con DNI en la app. "transmision" no va aquí: esos usuarios
@@ -55,6 +63,17 @@ namespace VelsatBackendAPI.Model
             }
 
             return resultado;
+        }
+
+        public static string EtiquetaPredeterminada(string modulo)
+        {
+            return modulo switch
+            {
+                TipoUsuario.Conductor => "Servicios",
+                TipoUsuario.Turismo => "Turismo",
+                TipoUsuario.Rutas => "Rutas",
+                _ => modulo
+            };
         }
 
         /// <summary>El DNI son exactamente 8 dígitos.</summary>

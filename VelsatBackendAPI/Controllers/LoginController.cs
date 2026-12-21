@@ -115,6 +115,11 @@ namespace VelsatBackendAPI.Controllers
 
             _limitador.Reiniciar(dni!);
 
+            // Nombre de cada servicio según la empresa; si no definió el suyo, el estándar.
+            var etiquetas = (await _readOnlyUow.UserRepository.GetServiciosEmpresa(ficha.Empresa ?? string.Empty))
+                .Where(e => !string.IsNullOrWhiteSpace(e.Modulo) && !string.IsNullOrWhiteSpace(e.Etiqueta))
+                .ToDictionary(e => e.Modulo!, e => e.Etiqueta!, StringComparer.OrdinalIgnoreCase);
+
             var usuario = string.IsNullOrWhiteSpace(ficha.Usuario) ? dni! : ficha.Usuario!;
 
             return Ok(new
@@ -130,6 +135,11 @@ namespace VelsatBackendAPI.Controllers
                     Dni = ficha.Dni,
                 },
                 Modulos = modulos,
+                Servicios = modulos.Select(m => new
+                {
+                    Modulo = m,
+                    Etiqueta = etiquetas.TryGetValue(m, out var etiqueta) ? etiqueta : ModulosConductor.EtiquetaPredeterminada(m)
+                }),
             });
         }
 

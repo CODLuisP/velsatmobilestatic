@@ -19,5 +19,8 @@ namespace VelsatBackendAPI.Data.Repositories
 
         // Login del conductor: fichas activas con ese DNI y esa clave (debería ser una sola).
         Task<IEnumerable<FichaConductor>> BuscarConductorPorDni(string dni, string clave);
+
+        // Nombres con los que la empresa muestra sus servicios (si no definió ninguno, lista vacía).
+        Task<IEnumerable<ServicioEtiqueta>> GetServiciosEmpresa(string empresa);
     }
 }

@@ -174,7 +174,7 @@ namespace VelsatBackendAPI.Data.Repositories
             const string sql = @"
                 SELECT codtaxi AS Codigo, login AS Usuario,
                        CONCAT_WS(' ', apellidos, nombres) AS Nombre,
-                       brevete AS Brevete, TRIM(dni) AS Dni, modulos AS Modulos
+                       brevete AS Brevete, TRIM(dni) AS Dni, modulos AS Modulos, codusuario AS Empresa
                 FROM taxi
                 WHERE TRIM(dni) = @Dni AND clave = @Clave
                   AND (estado = 'A' OR turismo = '1')";
@@ -183,6 +183,22 @@ namespace VelsatBackendAPI.Data.Repositories
                 sql,
                 new { Dni = dni, Clave = clave },
                 transaction: _defaultTransaction);
+        }
+
+        // Si la tabla servicio_empresa aún no existe o falla la consulta, el login sigue con los nombres estándar.
+        public async Task<IEnumerable<ServicioEtiqueta>> GetServiciosEmpresa(string empresa)
+        {
+            try
+            {
+                return await _defaultConnection.QueryAsync<ServicioEtiqueta>(
+                    "SELECT modulo AS Modulo, etiqueta AS Etiqueta FROM servicio_empresa WHERE codusuario = @Empresa AND activo = 1",
+                    new { Empresa = empresa },
+                    transaction: _defaultTransaction);
+            }
+            catch (Exception)
+            {
+                return Enumerable.Empty<ServicioEtiqueta>();
+            }
         }
     }
 }
