@@ -17,21 +17,22 @@ namespace VelsatBackendAPI.Data.Repositories
             _defaultTransaction = defaultTransaction;
         }
 
-        public async Task<Account> GetDetails(string accountID, char tipo)
+        public async Task<Account> GetDetails(string accountID, string tipo)
         {
+            tipo = TipoUsuario.Normalizar(tipo);
             string sql = tipo switch
             {
-                'n' => @"
+                TipoUsuario.Cliente => @"
                     SELECT description, ruc, contactEmail, contactPhone 
                     FROM usuarios 
                     WHERE accountID = @AccountID",
 
-                'p' => @"
+                TipoUsuario.Pasajero => @"
                     SELECT apellidos, dni, telefono, codlan, empresa 
                     FROM cliente 
                     WHERE codlan = @AccountID",
 
-                'c' or 'r' or 't' => @"
+                TipoUsuario.Conductor or TipoUsuario.Transmision or TipoUsuario.Turismo => @"
                     SELECT apellidos, nombres, dni, telefono, login
                     FROM taxi
                     WHERE login = @AccountID",
@@ -45,22 +46,23 @@ namespace VelsatBackendAPI.Data.Repositories
                 transaction: _defaultTransaction); // ✅ Agregar transaction
         }
 
-        public async Task<bool> UpdateUser(Account account, char tipo)
+        public async Task<bool> UpdateUser(Account account, string tipo)
         {
+            tipo = TipoUsuario.Normalizar(tipo);
             string sql = tipo switch
             {
-                'n' => @"
+                TipoUsuario.Cliente => @"
                     UPDATE usuarios 
                     SET description = @Description, contactEmail = @ContactEmail, 
                         contactPhone = @ContactPhone 
                     WHERE accountID = @AccountID",
 
-                'p' => @"
+                TipoUsuario.Pasajero => @"
                     UPDATE cliente 
                     SET apellidos = @Apellidos, codlan = @Codlan, telefono = @Telefono 
                     WHERE codlan = @AccountID",
 
-                'c' or 't' => @"
+                TipoUsuario.Conductor or TipoUsuario.Turismo => @"
                     UPDATE taxi
                     SET apellidos = @Apellidos, login = @Login, telefono = @Telefono, nombres = NULL
                     WHERE login = @AccountID",
@@ -89,13 +91,14 @@ namespace VelsatBackendAPI.Data.Repositories
             return rowsAffected > 0;
         }
 
-        public async Task<bool> UpdatePassword(string username, string password, char tipo)
+        public async Task<bool> UpdatePassword(string username, string password, string tipo)
         {
+            tipo = TipoUsuario.Normalizar(tipo);
             string sql = tipo switch
             {
-                'n' => @"UPDATE usuarios SET password = @Password WHERE accountID = @AccountID",
-                'p' => @"UPDATE cliente SET clave = @Clave WHERE codlan = @AccountID",
-                'c' or 't' => @"UPDATE taxi SET clave = @Clave WHERE login = @AccountID",
+                TipoUsuario.Cliente => @"UPDATE usuarios SET password = @Password WHERE accountID = @AccountID",
+                TipoUsuario.Pasajero => @"UPDATE cliente SET clave = @Clave WHERE codlan = @AccountID",
+                TipoUsuario.Conductor or TipoUsuario.Turismo => @"UPDATE taxi SET clave = @Clave WHERE login = @AccountID",
                 _ => throw new ArgumentException("Tipo de usuario no válido", nameof(tipo))
             };
 
@@ -115,37 +118,32 @@ namespace VelsatBackendAPI.Data.Repositories
             return rowsAffected > 0;
         }
 
-        // Tipos de usuario:
-        //   N = usuario normal          (usuarios)
-        //   C = usuario conductor       (taxi)
-        //   P = usuario pasajero        (cliente)
-        //   R = usuario Mitsubishi      (taxi)
-        //   T = conductor de turismo    (taxi, turismo = '1')
-        //   U = conductor de rutas      (taxi)
-        //   M = pasajero de rutas       (usuarios, usuario normal)
-        public async Task<Account> ValidateUser(string login, string clave, char tipo)
+        // Tipos: cliente (usuarios), conductor y transmision (taxi), turismo (taxi, turismo = '1'),
+        //        rutas (taxi), pasajero y pasajeroruta (cliente). Acepta también las letras antiguas.
+        public async Task<Account> ValidateUser(string login, string clave, string tipo)
         {
+            tipo = TipoUsuario.Normalizar(tipo);
             string sql = tipo switch
             {
-                'n' => @"
+                TipoUsuario.Cliente => @"
                     SELECT accountID, password, description
                     FROM usuarios
                     WHERE accountID = @Login AND password = @Clave",
 
-                'p' or 'm' => @"
+                TipoUsuario.Pasajero or TipoUsuario.PasajeroRuta => @"
                     SELECT codcliente AS Codigo, codlan AS AccountID, clave AS Password, 
                            apellidos AS Description 
                     FROM cliente 
                     WHERE codlan = @Login AND clave = @Clave AND estadocuenta = 'A'",
 
-                'c' or 'r' => @"
+                TipoUsuario.Conductor or TipoUsuario.Transmision => @"
                     SELECT codtaxi AS Codigo, login AS AccountID, clave AS Password,
                            CONCAT(apellidos, ' ', nombres) AS Description
                     FROM taxi
                     WHERE login = @Login AND clave = @Clave AND estado = 'A'",
 
                 // Conductor de rutas: igual que C/R pero devuelve el brevete.
-                'u' => @"
+                TipoUsuario.Rutas => @"
                     SELECT codtaxi AS Codigo, login AS AccountID, clave AS Password,
                            CONCAT(apellidos, ' ', nombres) AS Description, brevete AS Brevete
                     FROM taxi
@@ -154,7 +152,7 @@ namespace VelsatBackendAPI.Data.Repositories
                 // Conductor de turismo: se filtra por turismo = '1' en vez de estado = 'A', ya que los
                 // conductores creados desde ServTurismo no completan la columna "estado".
                 // CONCAT_WS evita que el resultado quede NULL cuando "nombres" no fue cargado.
-                't' => @"
+                TipoUsuario.Turismo => @"
                     SELECT codtaxi AS Codigo, login AS AccountID, clave AS Password,
                            CONCAT_WS(' ', apellidos, nombres) AS Description, brevete AS Brevete
                     FROM taxi

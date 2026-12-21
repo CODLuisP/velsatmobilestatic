@@ -31,21 +31,15 @@ namespace VelsatBackendAPI.Controllers
                 return BadRequest("Los campos están vacíos");
             }
 
-            // Tipos de usuario:
-            //   N = usuario normal                (tabla usuarios)
-            //   C = usuario conductor             (tabla taxi)
-            //   P = usuario pasajero              (tabla cliente)
-            //   R = usuario Mitsubishi            (tabla taxi)
-            //   T = conductor de turismo          (tabla taxi, turismo = '1')
-            //   U = conductor de rutas            (tabla taxi)
-            //   M = pasajero de rutas             (tabla usuarios, usuario normal)
-            if (request.Tipo != 'n' && request.Tipo != 'c' && request.Tipo != 'p' && request.Tipo != 'r' && request.Tipo != 't'
-                && request.Tipo != 'u' && request.Tipo != 'm')
+            // Tipos: cliente (tabla usuarios), conductor, turismo, rutas y transmision (tabla taxi),
+            // pasajero y pasajeroruta (tabla cliente). También se aceptan las letras antiguas.
+            var tipo = TipoUsuario.Normalizar(request.Tipo);
+            if (tipo == string.Empty)
             {
                 return BadRequest("Tipo de usuario no válido");
             }
 
-            var account = await _readOnlyUow.UserRepository.ValidateUser(request.Login, request.Clave, request.Tipo);
+            var account = await _readOnlyUow.UserRepository.ValidateUser(request.Login, request.Clave, tipo);
 
             if (account != null)
             {

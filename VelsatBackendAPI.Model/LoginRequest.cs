@@ -14,7 +14,7 @@ namespace VelsatBackendAPI.Model
 
         [Required(ErrorMessage = "El campo contraseña es obligatorio")]
         public string Clave { get; set; }
-        public char Tipo { get; set; }
+        public string Tipo { get; set; }
 
     }
 }

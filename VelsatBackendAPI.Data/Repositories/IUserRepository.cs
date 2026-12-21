@@ -9,12 +9,12 @@ namespace VelsatBackendAPI.Data.Repositories
 {
     public interface IUserRepository
     {
-        Task<Account> GetDetails(string accountID, char tipo);
+        Task<Account> GetDetails(string accountID, string tipo);
 
-        Task<bool> UpdateUser(Account account, char tipo);
+        Task<bool> UpdateUser(Account account, string tipo);
 
-        Task<bool> UpdatePassword(string accountID, string password, char tipo);
+        Task<bool> UpdatePassword(string accountID, string password, string tipo);
 
-        Task<Account> ValidateUser(string accountID, string password, char tipo);
+        Task<Account> ValidateUser(string accountID, string password, string tipo);
     }
 }
