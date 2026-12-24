@@ -77,7 +77,7 @@ namespace VelsatBackendAPI.Controllers
 
             if (!ModulosConductor.DniValido(dni) || string.IsNullOrEmpty(clave))
             {
-                return BadRequest(new { message = "Ingresa tu DNI de 8 dígitos y tu contraseña" });
+                return BadRequest(new { message = "Ingresa tu DNI y tu contraseña" });
             }
 
             var espera = _limitador.TiempoDeBloqueo(dni!);

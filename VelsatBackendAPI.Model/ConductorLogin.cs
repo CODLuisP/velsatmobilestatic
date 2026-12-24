@@ -76,10 +76,10 @@ namespace VelsatBackendAPI.Model
             };
         }
 
-        /// <summary>El DNI son exactamente 8 dígitos.</summary>
+        /// <summary>El DNI tiene 8 dígitos; 9 si es un documento de extranjería.</summary>
         public static bool DniValido(string? dni)
         {
-            return dni != null && dni.Length == 8 && dni.All(c => c >= '0' && c <= '9');
+            return dni != null && (dni.Length == 8 || dni.Length == 9) && dni.All(c => c >= '0' && c <= '9');
         }
     }
 }
