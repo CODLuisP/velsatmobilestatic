@@ -185,6 +185,25 @@ namespace VelsatBackendAPI.Data.Repositories
                 transaction: _defaultTransaction);
         }
 
+        // Ficha activa de una sesión guardada en el celular. No devuelve nada si la ficha se desactivó
+        // o si su usuario cambió. Compara también con el DNI porque las fichas sin login lo usan como usuario.
+        public async Task<IEnumerable<FichaConductor>> BuscarConductorDeSesion(string usuario, string? codigo)
+        {
+            const string sql = @"
+                SELECT codtaxi AS Codigo, login AS Usuario,
+                       CONCAT_WS(' ', apellidos, nombres) AS Nombre,
+                       brevete AS Brevete, TRIM(dni) AS Dni, modulos AS Modulos, codusuario AS Empresa
+                FROM taxi
+                WHERE (login = @Usuario OR TRIM(dni) = @Usuario)
+                  AND (@Codigo IS NULL OR codtaxi = @Codigo)
+                  AND (estado = 'A' OR turismo = '1')";
+
+            return await _defaultConnection.QueryAsync<FichaConductor>(
+                sql,
+                new { Usuario = usuario, Codigo = string.IsNullOrWhiteSpace(codigo) ? null : codigo.Trim() },
+                transaction: _defaultTransaction);
+        }
+
         // Si la tabla servicio_empresa aún no existe o falla la consulta, el login sigue con los nombres estándar.
         public async Task<IEnumerable<ServicioEtiqueta>> GetServiciosEmpresa(string empresa)
         {

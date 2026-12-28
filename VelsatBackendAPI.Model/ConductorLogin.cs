@@ -12,6 +12,13 @@ namespace VelsatBackendAPI.Model
         public string? Clave { get; set; }
     }
 
+    // Sesión guardada en el celular (huella o PIN) que se quiere volver a usar.
+    public class SesionConductorRequest
+    {
+        public string? Token { get; set; }   // el que devolvió el login; puede estar vencido
+        public string? Codigo { get; set; }  // taxi.codtaxi
+    }
+
     // Ficha del conductor tal como sale de la tabla taxi.
     public class FichaConductor
     {
